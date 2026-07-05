@@ -7,14 +7,120 @@ date: "2026-07-05"
 # Setup
 ```{r}
 library(readxl)
+library(dplyr)
+library(tidyr)
+library(writexl)
 library(ggplot2)
 library(jtools)
 
-mob_comp <- read_excel("C:/Users/z5113831/OneDrive - UNSW/Desktop/R Projects/roo_gonaconbehav/Data/ScanSampling_May26.xlsx", sheet=2)
 
-behav_comp <- read_excel("C:/Users/z5113831/OneDrive - UNSW/Desktop/R Projects/roo_gonaconbehav/Data/ScanSampling_May26.xlsx", sheet=4)
+df <- read_excel("C:/Users/z5113831/OneDrive - UNSW/Desktop/R Projects/roo_gonaconbehav/Data/ScanSampling_May26.xlsx", sheet=1)
+
+mob_comp <- read_excel("C:/Users/z5113831/OneDrive - UNSW/Desktop/R Projects/roo_gonaconbehav/Data/Mob_comp.xlsx")
 ```
 
-# Data visualisation
+# MOBS
+## Fieldwork notes to R spreadsheet
+```{r}
+sex_cols <- c(
+  "Male"                          = "male",
+  "Female (young)"                = "female_young",
+  "Female (no young)"             = "female_noyoung",
+  "Tag female (young)"            = "tag_female_young",
+  "Tag female (no young)"         = "tag_female_noyoung",
+  "Sub-adult"                     = "subadult",
+  "Young-at-foot"                 = "yaf",
+  "Young-at-foot (tag mother)"    = "tag_yaf",
+  "Unknown"                       = "unknown"
+)
 
-# Stats
+df <- df %>%
+  rename(
+    Control_Treatment = `Control/Treatment`,
+    AM_PM              = Session,
+    Mob_total          = Total,
+    Pop_total          = `Pop total`
+  )
+
+df <- df %>%
+  group_by(Month, Site, Control_Treatment, Date, AM_PM) %>%
+  mutate(TimeIndex = match(Time, unique(Time))) %>%
+  ungroup() %>%
+  mutate(Mob = paste0(TimeIndex, Mob)) %>%
+  select(-TimeIndex)
+
+df_b <- df %>%
+  pivot_longer(
+    cols      = names(sex_cols),
+    names_to  = "Sex",
+    values_to = "Number"
+  ) %>%
+  mutate(
+    Sex        = recode(Sex, !!!sex_cols),
+    Proportion = Number / Mob_total
+  ) %>%
+  select(
+    Month, Site, Control_Treatment, Date, AM_PM, Observer, Time,
+    Mob, Sex, Number, Mob_total, Proportion, Pop_total
+  )
+
+View(df_b)
+
+write_xlsx(df_b, "Mob_comp.xlsx")
+```
+
+## Data visualisation
+```{r}
+# Mob comp by location
+sex_order <- c("male", "female_noyoung", "female_young",
+               "tag_female_noyoung", "tag_female_young",
+               "subadult", "yaf", "tag_yaf", "unknown")
+
+mob_comp$Sex <- factor(mob_comp$Sex, levels = sex_order)
+
+mob_comp_plot <- ggplot(mob_comp, aes(x = Sex, y = Proportion, fill = Sex)) +
+  geom_boxplot(outlier.shape = 21, outlier.alpha = 0.5) +
+  facet_wrap(~ Site) +
+  labs(
+    title = "Proportion of each sex/age class within mobs, by site",
+    x = "Sex / age class",
+    y = "Proportion of mob"
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    legend.position = "none"
+  )
+
+mob_comp_plot
+
+# Mob size by Site
+ggplot(mob_comp) + aes(x=Site, y=Mob_total, fill=Control_Treatment) + geom_boxplot() + theme_minimal()
+
+# Mob size- females only
+female_df <- mob_comp %>%
+  filter(Sex %in% c("female_young", "female_noyoung",
+                     "tag_female_young", "tag_female_noyoung")) %>%
+  mutate(
+    Tag_status   = if_else(Sex %in% c("tag_female_young", "tag_female_noyoung"),
+                            "Tagged", "Untagged"),
+    Young_status = if_else(Sex %in% c("female_young", "tag_female_young"),
+                            "With young", "No young")
+  ) %>%filter(Proportion > 0)
+
+mobs_female <- ggplot(female_df, aes(x = Young_status, y = Mob_total, fill = Tag_status)) +
+  geom_boxplot(outlier.shape = 21, outlier.alpha = 0.5,
+               position = position_dodge(width = 0.8), width = 0.7) +
+  facet_wrap(~ Site) +
+  labs(
+    title = "Mob size comprised of tagged vs untagged females,\nwith and without young",
+    x = NULL,
+    y = "Mob size",
+    fill = "Tag status"
+  ) +
+  scale_fill_manual(values = c("Tagged" = "#D95F02", "Untagged" = "#1B9E77")) +
+  theme_minimal()
+
+mobs_female
+```
+
