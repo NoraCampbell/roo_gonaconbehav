@@ -12,6 +12,8 @@ library(tidyr)
 library(writexl)
 library(ggplot2)
 library(jtools)
+library(lme4)
+library(glmmTMB)
 
 
 df <- read_excel("C:/Users/z5113831/OneDrive - UNSW/Desktop/R Projects/roo_gonaconbehav/Data/ScanSampling_May26.xlsx", sheet=1)
@@ -122,5 +124,12 @@ mobs_female <- ggplot(female_df, aes(x = Young_status, y = Mob_total, fill = Tag
   theme_minimal()
 
 mobs_female
+```
+
+## Stats
+```{r}
+summary(glmmTMB(Proportion ~ Control_Treatment * Sex + (1|Site), family=nbinom2, data=mob_comp))
+
+
 ```
 
