@@ -5,6 +5,7 @@ date: "2026-07-05"
 ---
 
 # Setup
+
 ```{r}
 library(readxl)
 library(dplyr)
@@ -14,6 +15,7 @@ library(ggplot2)
 library(jtools)
 library(lme4)
 library(glmmTMB)
+library(performance)
 
 
 df <- read_excel("C:/Users/z5113831/OneDrive - UNSW/Desktop/R Projects/roo_gonaconbehav/Data/ScanSampling_May26.xlsx", sheet=1)
@@ -21,10 +23,15 @@ behav <- read_excel("C:/Users/z5113831/OneDrive - UNSW/Desktop/R Projects/roo_go
 
 mob_comp <- read_excel("C:/Users/z5113831/OneDrive - UNSW/Desktop/R Projects/roo_gonaconbehav/Data/Mob_comp.xlsx")
 behav_totals <- read_excel("C:/Users/z5113831/OneDrive - UNSW/Desktop/R Projects/roo_gonaconbehav/Data/Behav_R.xlsx")
+
+
+focal <- read_excel("C:/Users/z5113831/OneDrive - UNSW/Desktop/R Projects/roo_gonaconbehav/Data/1May_initialstats.xlsx")
 ```
 
 # MOBS
+
 ## Fieldwork notes to R spreadsheet
+
 ```{r}
 sex_cols <- c(
   "Male"                          = "male",
@@ -74,6 +81,7 @@ write_xlsx(df_b, "Mob_comp.xlsx")
 ```
 
 ## Data visualisation
+
 ```{r}
 # Mob comp by location
 sex_order <- c("male", "female_noyoung", "female_young",
@@ -129,6 +137,7 @@ mobs_female
 ```
 
 ## Stats
+
 ```{r}
 # Population size
 summary(glmmTMB(Total~Treatment + Pop_total + (1|Obs) + (1|Site), family=nbinom2, data=df))
@@ -138,7 +147,9 @@ summary(glmmTMB(Proportion ~ Treatment + Sex + (1|Obs) + (1|Site), family=nbinom
 ```
 
 # SCAN BEHAVIOUR
+
 ## Fieldwork notes to R spreadsheet
+
 ```{r}
 df_a <- behav
 
@@ -243,7 +254,9 @@ write_xlsx(df_b_final, "Behav_R.xlsx")
 ```
 
 ## Data visualisation
+
 ### Behaviour splits
+
 ```{r}
 behav_split <- behav_totals %>%
   mutate(
@@ -271,14 +284,15 @@ females_vig_split <- behav_split %>%
   filter(Total_sex > 0)
 
 female_v_boxplot_split <- ggplot(females_vig_split, aes(x = Young_Status, y = Prop_vigilance, fill = Tag_Status)) +
-  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = 1) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
   facet_wrap(~ Site) +
   scale_y_continuous(labels = scales::percent) +
   labs(
-    x = "Young status",
-    y = "Proportion engaged in vigilance",
+    x = NULL,
+    y = "Proportion of females",
     fill = "Tag status",
-    title = "Proportion of females engaged in vigilance by young and tag status"
+    title = "Females: ALL VIGILANT BEHAVIOURS"
   ) +
   theme_minimal()
 female_v_boxplot_split
@@ -295,32 +309,19 @@ females_mate_split <- behav_split %>%
   filter(Total_sex > 0)
 
 female_mate_boxplot_split <- ggplot(females_mate_split, aes(x = Young_Status, y = Prop_fem_mate, fill = Tag_Status)) +
-  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = 1) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
   facet_wrap(~ Site) +
   scale_y_continuous(labels = scales::percent) +
   labs(
-    x = "Young status",
-    y = "Proportion engaged in mating behaviours",
+    x = NULL,
+    y = "Proportion of females",
     fill = "Tag status",
-    title = "Proportion of females engaged in mating behaviours by young and tag status"
-  ) +
-  theme_minimal()
-
-female_mate_jitter_split <- ggplot(females_mate_split, aes(x=Young_Status, y=Prop_fem_mate, fill=Tag_Status)) + 
-  geom_jitter(shape=21, colour="black", size=2.5)+
-  facet_wrap(~ Site) +
-  scale_fill_manual(values = c("skyblue", "orange")) +
-  scale_y_continuous(labels = scales::percent) +
-  labs(
-    x = "Young status",
-    y = "Proportion engaged in mating behaviours",
-    fill = "Tag status",
-    title = "Proportion of females engaged in mating behaviours by young and tag status"
+    title = "Females: ALL MATING BEHAVIOURS"
   ) +
   theme_minimal()
 
 female_mate_boxplot_split
-female_mate_jitter_split
 
 # Social: non-mating
 females_soc_split <- behav_split %>%
@@ -334,32 +335,19 @@ females_soc_split <- behav_split %>%
   filter(Total_sex > 0)
 
 female_soc_boxplot_split <- ggplot(females_soc_split, aes(x = Young_Status, y = Prop_social, fill = Tag_Status)) +
-  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = 1) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
   facet_wrap(~ Site) +
   scale_y_continuous(labels = scales::percent) +
   labs(
-    x = "Young status",
-    y = "Proportion engaged in social behaviours",
+    x = NULL,
+    y = "Proportion of females",
     fill = "Tag status",
-    title = "Proportion of females engaged in social behaviours by young and tag status"
-  ) +
-  theme_minimal()
-
-female_soc_jitter_split <- ggplot(females_soc_split, aes(x=Young_Status, y=Prop_social, fill=Tag_Status)) + 
-  geom_jitter(shape=21, colour="black", size=2.5)+
-  facet_wrap(~ Site) +
-  scale_fill_manual(values = c("skyblue", "orange")) +
-  scale_y_continuous(labels = scales::percent) +
-  labs(
-    x = "Young status",
-    y = "Proportion engaged in social behaviours",
-    fill = "Tag status",
-    title = "Proportion of females engaged in social behaviours by young and tag status"
+    title = "Females: ALL SOCIAL BEHAVIOURS"
   ) +
   theme_minimal()
 
 female_soc_boxplot_split
-female_soc_jitter_split
 
 # Relaxed 
 females_rel_split <- behav_split %>%
@@ -373,32 +361,19 @@ females_rel_split <- behav_split %>%
   filter(Total_sex > 0)
 
 female_rel_boxplot_split <- ggplot(females_rel_split, aes(x = Young_Status, y = Prop_rel, fill = Tag_Status)) +
-  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = 1) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
   facet_wrap(~ Site) +
   scale_y_continuous(labels = scales::percent) +
   labs(
-    x = "Young status",
-    y = "Proportion engaged in relaxed behaviours",
+    x = NULL,
+    y = "Proportion of females",
     fill = "Tag status",
-    title = "Proportion of females engaged in relaxed behaviours by young and tag status"
-  ) +
-  theme_minimal()
-
-female_rel_jitter_split <- ggplot(females_rel_split, aes(x=Young_Status, y=Prop_rel, fill=Tag_Status)) + 
-  geom_jitter(shape=21, colour="black", size=2.5)+
-  facet_wrap(~ Site) +
-  scale_fill_manual(values = c("skyblue", "orange")) +
-  scale_y_continuous(labels = scales::percent) +
-  labs(
-    x = "Young status",
-    y = "Proportion engaged in relaxed behaviours",
-    fill = "Tag status",
-    title = "Proportion of females engaged in relaxed behaviours by young and tag status"
+    title = "Females: ALL RELAXED BEHAVIOURS"
   ) +
   theme_minimal()
 
 female_rel_boxplot_split
-female_rel_jitter_split
 
 # Locomotion
 females_loc_split <- behav_split %>%
@@ -412,35 +387,23 @@ females_loc_split <- behav_split %>%
   filter(Total_sex > 0)
 
 female_loc_boxplot_split <- ggplot(females_loc_split, aes(x = Young_Status, y = Prop_loc, fill = Tag_Status)) +
-  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = 1) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
   facet_wrap(~ Site) +
   scale_y_continuous(labels = scales::percent) +
   labs(
-    x = "Young status",
-    y = "Proportion engaged in locomotion",
+    x = NULL,
+    y = "Proportion of females",
     fill = "Tag status",
-    title = "Proportion of females engaged in locomotion by young and tag status"
-  ) +
-  theme_minimal()
-
-female_loc_jitter_split <- ggplot(females_loc_split, aes(x=Young_Status, y=Prop_loc, fill=Tag_Status)) + 
-  geom_jitter(shape=21, colour="black", size=2.5)+
-  facet_wrap(~ Site) +
-  scale_fill_manual(values = c("skyblue", "orange")) +
-  scale_y_continuous(labels = scales::percent) +
-  labs(
-    x = "Young status",
-    y = "Proportion engaged in locomotion",
-    fill = "Tag status",
-    title = "Proportion of females engaged in locomotion by young and tag status"
+    title = "Females: ALL LOCOMOTIVE BEHAVIOURS"
   ) +
   theme_minimal()
 
 female_loc_boxplot_split
-female_loc_jitter_split
 ```
 
 ### Individual behaviours
+
 ```{r}
 female_categories <- c("female_young", "female_noyoung", "tag_female_young", "tag_female_noyoung")
 
@@ -456,36 +419,71 @@ df_females_gv <- behav_totals %>%
   filter(Total_sex > 0)
 
 female_gv_boxplot <- ggplot(df_females_gv, aes(x = Young_Status, y = Prop_generalvigilance, fill = Tag_Status)) +
-  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = 1) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
   facet_wrap(~ Site) +
   scale_y_continuous(labels = scales::percent) +
   labs(
-    x = "Young status",
-    y = "Proportion engaged in general vigilance",
+    x = NULL,
+    y = "Proportion of females",
     fill = "Tag status",
-    title = "Proportion of females engaged in general vigilance by young and tag status"
-  ) +
-  theme_minimal()
-
-female_gv_jitterplot <- ggplot(df_females_gv, aes(x=Young_Status, y=Prop_generalvigilance, fill=Tag_Status)) + 
-  geom_jitter(shape=21, colour="black", size=2.5)+
-  facet_wrap(~ Site) +
-  scale_fill_manual(values = c("skyblue", "orange")) +
-  scale_y_continuous(labels = scales::percent) +
-  labs(
-    x = "Young status",
-    y = "Proportion engaged in general vigilance",
-    fill = "Tag status",
-    title = "Proportion of females engaged in general vigilance by young and tag status"
+    title = "Females: GENERAL VIGILANCE"
   ) +
   theme_minimal()
 
 female_gv_boxplot
-female_gv_jitterplot
 
 # Vigilant eating
+df_females_ve <- behav_totals %>%
+  filter(Sex %in% female_categories) %>%
+  mutate(
+    Young_Status = if_else(grepl("noyoung", Sex), "No young", "Young"),
+    Tag_Status   = if_else(grepl("^tag_", Sex), "Tagged", "Untagged"),
+    Prop_vigilanteating = Total_vigilanteating / Total_sex
+  ) %>%
+
+  filter(Total_sex > 0)
+
+female_ve_boxplot <- ggplot(df_females_ve, aes(x = Young_Status, y = Prop_vigilanteating, fill = Tag_Status)) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
+  facet_wrap(~ Site) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    x = NULL,
+    y = "Proportion of females",
+    fill = "Tag status",
+    title = "Females: VIGILANT EATING"
+  ) +
+  theme_minimal()
+
+female_ve_boxplot
 
 # Predator vigilance
+df_females_pv <- behav_totals %>%
+  filter(Sex %in% female_categories) %>%
+  mutate(
+    Young_Status = if_else(grepl("noyoung", Sex), "No young", "Young"),
+    Tag_Status   = if_else(grepl("^tag_", Sex), "Tagged", "Untagged"),
+    Prop_predatorvigilance = Total_predatorvigilance / Total_sex
+  ) %>%
+
+  filter(Total_sex > 0)
+
+female_pv_boxplot <- ggplot(df_females_pv, aes(x = Young_Status, y = Prop_predatorvigilance, fill = Tag_Status)) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
+  facet_wrap(~ Site) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    x = NULL,
+    y = "Proportion of females",
+    fill = "Tag status",
+    title = "Females: PREDATOR VIGILANCE"
+  ) +
+  theme_minimal()
+
+female_pv_boxplot
 
 # Relaxed eating
 df_females_re <- behav_totals %>%
@@ -499,32 +497,19 @@ df_females_re <- behav_totals %>%
   filter(Total_sex > 0)
 
 female_re_boxplot <- ggplot(df_females_re, aes(x = Young_Status, y = Prop_relaxedeating, fill = Tag_Status)) +
-  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = 1) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
   facet_wrap(~ Site) +
   scale_y_continuous(labels = scales::percent) +
   labs(
-    x = "Young status",
-    y = "Proportion engaged in relaxed eat9jg",
+    x = NULL,
+    y = "Proportion of females",
     fill = "Tag status",
-    title = "Proportion of females engaged in relaxed eating by young and tag status"
-  ) +
-  theme_minimal()
-
-female_re_jitterplot <- ggplot(df_females_re, aes(x=Young_Status, y=Prop_relaxedeating, fill=Tag_Status)) + 
-  geom_jitter(shape=21, colour="black", size=2.5)+
-  facet_wrap(~ Site) +
-  scale_fill_manual(values = c("skyblue", "orange")) +
-  scale_y_continuous(labels = scales::percent) +
-  labs(
-    x = "Young status",
-    y = "Proportion engaged in relaxed eating",
-    fill = "Tag status",
-    title = "Proportion of females engaged in relaxed eating by young and tag status"
+    title = "Females: RELAXED EATING"
   ) +
   theme_minimal()
 
 female_re_boxplot
-female_re_jitterplot
 
 # Resting
 df_females_r <- behav_totals %>%
@@ -538,44 +523,156 @@ df_females_r <- behav_totals %>%
   filter(Total_sex > 0)
 
 female_r_boxplot <- ggplot(df_females_r, aes(x = Young_Status, y = Prop_resting, fill = Tag_Status)) +
-  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = 1) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
   facet_wrap(~ Site) +
   scale_y_continuous(labels = scales::percent) +
   labs(
-    x = "Young status",
-    y = "Proportion engaged in resting",
+    x = NULL,
+    y = "Proportion of females",
     fill = "Tag status",
-    title = "Proportion of females engaged in relaxed eating by young and tag status"
-  ) +
-  theme_minimal()
-
-female_r_jitterplot <- ggplot(df_females_r, aes(x=Young_Status, y=Prop_resting, fill=Tag_Status)) + 
-  geom_jitter(shape=21, colour="black", size=2.5)+
-  facet_wrap(~ Site) +
-  scale_fill_manual(values = c("skyblue", "orange")) +
-  scale_y_continuous(labels = scales::percent) +
-  labs(
-    x = "Young status",
-    y = "Proportion engaged in resting",
-    fill = "Tag status",
-    title = "Proportion of females engaged in resting by young and tag status"
+    title = "Females: RESTING"
   ) +
   theme_minimal()
 
 female_r_boxplot
-female_r_jitterplot
 
 # Grooming self
+df_females_gs <- behav_totals %>%
+  filter(Sex %in% female_categories) %>%
+  mutate(
+    Young_Status = if_else(grepl("noyoung", Sex), "No young", "Young"),
+    Tag_Status   = if_else(grepl("^tag_", Sex), "Tagged", "Untagged"),
+    Prop_groomingself = Total_groomingself / Total_sex
+  ) %>%
+
+  filter(Total_sex > 0)
+
+female_gs_boxplot <- ggplot(df_females_gs, aes(x = Young_Status, y = Prop_groomingself, fill = Tag_Status)) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
+  facet_wrap(~ Site) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    x = NULL,
+    y = "Proportion of females",
+    fill = "Tag status",
+    title = "Females: GROOMING SELF"
+  ) +
+  theme_minimal()
+
+female_gs_boxplot
 
 # Relaxed crouching
+df_females_rc <- behav_totals %>%
+  filter(Sex %in% female_categories) %>%
+  mutate(
+    Young_Status = if_else(grepl("noyoung", Sex), "No young", "Young"),
+    Tag_Status   = if_else(grepl("^tag_", Sex), "Tagged", "Untagged"),
+    Prop_relaxedcrouching = Total_relaxedcrouching / Total_sex
+  ) %>%
+
+  filter(Total_sex > 0)
+
+female_rc_boxplot <- ggplot(df_females_rc, aes(x = Young_Status, y = Prop_relaxedcrouching, fill = Tag_Status)) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
+  facet_wrap(~ Site) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    x = NULL,
+    y = "Proportion of females",
+    fill = "Tag status",
+    title = "Females: RELAXED CROUCHING"
+  ) +
+  theme_minimal()
+
+female_rc_boxplot
 
 # Foraging
+df_females_f <- behav_totals %>%
+  filter(Sex %in% female_categories) %>%
+  mutate(
+    Young_Status = if_else(grepl("noyoung", Sex), "No young", "Young"),
+    Tag_Status   = if_else(grepl("^tag_", Sex), "Tagged", "Untagged"),
+    Prop_foraging = Total_foraging / Total_sex
+  ) %>%
 
-# Locomotion behaviours?
+  filter(Total_sex > 0)
+
+female_f_boxplot <- ggplot(df_females_f, aes(x = Young_Status, y = Prop_foraging, fill = Tag_Status)) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
+  facet_wrap(~ Site) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    x = NULL,
+    y = "Proportion of females",
+    fill = "Tag status",
+    title = "Females: FORAGING"
+  ) +
+  theme_minimal()
+
+female_f_boxplot
 ```
 
 ## Stats
-```{r}
 
+```{r}
+# All mating behaviours (not enough data)
+#summary(glmmTMB(Total_female_mating~Sex + (1|Site) + (1| Obs), offset = log(Total_sex), family = poisson (link="log"), ziformula = ~1, data=females_mate_split))
+
+# All social behaviours (non-mating)
+summary(glmmTMB(Total_social_nonmating~Sex + (1|Site) + (1| Obs), 
+                offset = log(Total_sex), family = poisson (link="log"), 
+                ziformula = ~1, data=females_soc_split))
+
+# All locomotion (not enough data)
+# summary(glmmTMB(Total_locomotion~Sex + (1|Site) + (1| Obs), offset = log(Total_sex), family = poisson (link="log"), ziformula = ~1, data=females_loc_split))
+
+# General vigilance
+summary(glmmTMB(Total_generalvigilance~Sex + (1|Site) + (1| Obs), 
+                offset = log(Total_sex), 
+                family = poisson (link="log"), 
+                ziformula = ~1, data=df_females_gv))
+
+# Vigilant eating
+summary(glmmTMB(Total_vigilanteating~Sex + (1|Site) + (1| Obs), 
+                offset = log(Total_sex), 
+                family = poisson (link="log"), 
+                ziformula = ~1, data=df_females_ve))
+
+# Predator vigilance (not enough data)
+# summary(glmmTMB(Total_predatorvigilance~Sex + (1|Site) + (1| Obs), offset = log(Total_sex), family = poisson (link="log"),  ziformula = ~1, data=df_females_pv))
+
+# Relaxed eating
+summary(glmmTMB(Total_relaxedeating~Sex + (1|Site) + (1| Obs), 
+                offset = log(Total_sex), 
+                family = poisson (link="log"), 
+                ziformula = ~1, data=df_females_re))
+
+# Resting
+summary(glmmTMB(Total_resting~Sex + (1|Site) + (1| Obs), 
+                offset = log(Total_sex), 
+                family = poisson (link="log"), 
+                ziformula = ~1, data=df_females_r))
+
+# Grooming self
+summary(glmmTMB(Total_groomingself~Sex + (1|Site) + (1| Obs), 
+                offset = log(Total_sex), 
+                family = poisson (link="log"), 
+                ziformula = ~1, data=df_females_gs))
+
+# Relaxed crouching
+summary(glmmTMB(Total_relaxedcrouching~Sex + (1|Site) + (1| Obs), 
+                offset = log(Total_sex), 
+                family = poisson (link="log"), 
+                ziformula = ~1, data=df_females_rc))
+
+# Foraging (not enough data)
+#summary(glmmTMB(Total_foraging~Sex + (1|Site) + (1| Obs), offset = log(Total_sex),  family = poisson (link="log"), ziformula = ~1, data=df_females_f))
 ```
 
+# FOCAL BEHAVIOUR
+
+## Data visualisation
