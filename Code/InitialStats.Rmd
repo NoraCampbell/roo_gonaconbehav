@@ -24,7 +24,6 @@ behav <- read_excel("C:/Users/z5113831/OneDrive - UNSW/Desktop/R Projects/roo_go
 mob_comp <- read_excel("C:/Users/z5113831/OneDrive - UNSW/Desktop/R Projects/roo_gonaconbehav/Data/Mob_comp.xlsx")
 behav_totals <- read_excel("C:/Users/z5113831/OneDrive - UNSW/Desktop/R Projects/roo_gonaconbehav/Data/Behav_R.xlsx")
 
-
 focal <- read_excel("C:/Users/z5113831/OneDrive - UNSW/Desktop/R Projects/roo_gonaconbehav/Data/1May_initialstats.xlsx")
 ```
 
@@ -676,3 +675,339 @@ summary(glmmTMB(Total_relaxedcrouching~Sex + (1|Site) + (1| Obs),
 # FOCAL BEHAVIOUR
 
 ## Data visualisation
+
+### Behaviour splits
+
+```{r}
+# Setup
+behav_split_foc_tt <- focal %>%
+  mutate(
+    TT_vigilance = Time_VigilantNursing + Time_VigilantEating + Time_GeneralVigilance + Time_PredatorVigilance,
+    TT_mating = Time_FemaleFleeing + Time_FemaleHittingMale + Time_RecievingCourting,
+    TT_social_nonmating = Time_GroomingOthers + Time_PlayFighting,
+    TT_relaxed = Time_RelaxedEating + Time_Resting + Time_GroomingSelf +Time_RelaxedCrouching + Time_Foraging + Time_Zoomies + Time_RelaxedNursing + Time_RelaxedNursingYAF,
+    TT_aggression = Time_Fighting,
+    TT_locomotion = Time_Walking + Time_Hopping,
+  )
+
+behav_split_foc_pt <- focal %>%
+  mutate(
+    PT_vigilance = Prop_VigilantNursing + Prop_VigilantEating + Prop_GeneralVigilance + Prop_PredatorVigilance,
+    PT_mating = Prop_FemaleFleeing + Prop_FemaleHittingMale + Prop_RecievingCourting,
+    PT_social_nonmating = Prop_GroomingOthers + Prop_PlayFighting,
+    PT_relaxed = Prop_RelaxedEating + Prop_Resting + Prop_GroomingSelf +Prop_RelaxedCrouching + Prop_Foraging + Prop_Zoomies + Prop_RelaxedNursing,
+    PT_aggression = Prop_Fighting,
+    PT_locomotion = Prop_Walking + Prop_Hopping,
+  )
+
+female_categories <- c("female_young", "female_noyoung", "tag_female_young", "tag_female_noyoung")
+
+females_split_foc <- behav_split_foc_pt %>%
+  filter(Sex %in% female_categories) %>%
+  mutate(
+    Young_Status = if_else(grepl("noyoung", Sex), "No young", "Young"),
+    Tag_Status   = if_else(grepl("^tag_", Sex), "Tagged", "Untagged"))
+
+# Vigilance
+female_v_boxplot_split_foc <- ggplot(females_split_foc, aes(x = Young_Status, y = PT_vigilance, fill = Tag_Status)) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
+  facet_wrap(~ Site) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    x = NULL,
+    y = "Proportion of females",
+    fill = "Tag status",
+    title = "Females: ALL VIGILANT BEHAVIOURS"
+  ) +
+  theme_minimal()
+female_v_boxplot_split_foc
+
+# Mating
+female_m_boxplot_split_foc <- ggplot(females_split_foc, aes(x = Young_Status, y = PT_mating, fill = Tag_Status)) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
+  facet_wrap(~ Site) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    x = NULL,
+    y = "Proportion of females",
+    fill = "Tag status",
+    title = "Females: ALL MATING BEHAVIOURS"
+  ) +
+  theme_minimal()
+female_m_boxplot_split_foc
+
+# Social non-mating
+female_snm_boxplot_split_foc <- ggplot(females_split_foc, aes(x = Young_Status, y = PT_social_nonmating, fill = Tag_Status)) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
+  facet_wrap(~ Site) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    x = NULL,
+    y = "Proportion of females",
+    fill = "Tag status",
+    title = "Females: ALL NON-MATING SOCIAL BEHAVIOURS"
+  ) +
+  theme_minimal()
+female_snm_boxplot_split_foc
+
+# Relaxed 
+female_r_boxplot_split_foc <- ggplot(females_split_foc, aes(x = Young_Status, y = PT_relaxed, fill = Tag_Status)) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
+  facet_wrap(~ Site) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    x = NULL,
+    y = "Proportion of females",
+    fill = "Tag status",
+    title = "Females: ALL RELAXED BEHAVIOURS"
+  ) +
+  theme_minimal()
+female_r_boxplot_split_foc
+
+# Aggression
+female_a_boxplot_split_foc <- ggplot(females_split_foc, aes(x = Young_Status, y = PT_aggression, fill = Tag_Status)) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
+  facet_wrap(~ Site) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    x = NULL,
+    y = "Proportion of females",
+    fill = "Tag status",
+    title = "Females: ALL AGGRESSIVE BEHAVIOURS"
+  ) +
+  theme_minimal()
+female_a_boxplot_split_foc
+
+# Locomotion
+female_l_boxplot_split_foc <- ggplot(females_split_foc, aes(x = Young_Status, y = PT_locomotion, fill = Tag_Status)) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
+  facet_wrap(~ Site) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    x = NULL,
+    y = "Proportion of females",
+    fill = "Tag status",
+    title = "Females: ALL VIGILANT BEHAVIOURS"
+  ) +
+  theme_minimal()
+female_l_boxplot_split_foc
+```
+
+### Individual behaviours
+
+```{r}
+# General Vigilance
+female_gv_boxplot_foc <- ggplot(females_split_foc, aes(x = Young_Status, y = Prop_GeneralVigilance, fill = Tag_Status)) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
+  facet_wrap(~ Site) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    x = NULL,
+    y = "Proportion of females",
+    fill = "Tag status",
+    title = "Females: GENERAL VIGILANCE"
+  ) +
+  theme_minimal()
+female_gv_boxplot_foc
+
+# Vigilant nursing
+female_vn_boxplot_foc <- ggplot(females_split_foc, aes(x = Young_Status, y = Prop_VigilantNursing, fill = Tag_Status)) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
+  facet_wrap(~ Site) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    x = NULL,
+    y = "Proportion of females",
+    fill = "Tag status",
+    title = "Females: VIGILANT NURSING"
+  ) +
+  theme_minimal()
+female_vn_boxplot_foc
+
+# Predator vigilance
+female_pv_boxplot_foc <- ggplot(females_split_foc, aes(x = Young_Status, y = Prop_PredatorVigilance, fill = Tag_Status)) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
+  facet_wrap(~ Site) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    x = NULL,
+    y = "Proportion of females",
+    fill = "Tag status",
+    title = "Females: PREDATOR VIGILANCE"
+  ) +
+  theme_minimal()
+female_pv_boxplot_foc
+
+# Relaxed Crouching
+female_rc_boxplot_foc <- ggplot(females_split_foc, aes(x = Young_Status, y = Prop_RelaxedCrouching, fill = Tag_Status)) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
+  facet_wrap(~ Site) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    x = NULL,
+    y = "Proportion of females",
+    fill = "Tag status",
+    title = "Females: RELAXED CROUCHING"
+  ) +
+  theme_minimal()
+female_rc_boxplot_foc
+
+# Relaxed eating
+female_re_boxplot_foc <- ggplot(females_split_foc, aes(x = Young_Status, y = Prop_RelaxedEating, fill = Tag_Status)) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
+  facet_wrap(~ Site) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    x = NULL,
+    y = "Proportion of females",
+    fill = "Tag status",
+    title = "Females: RELAXED EATING"
+  ) +
+  theme_minimal()
+female_re_boxplot_foc
+
+# Foraging
+female_f_boxplot_foc <- ggplot(females_split_foc, aes(x = Young_Status, y = Prop_Foraging, fill = Tag_Status)) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
+  facet_wrap(~ Site) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    x = NULL,
+    y = "Proportion of females",
+    fill = "Tag status",
+    title = "Females: FORAGING"
+  ) +
+  theme_minimal()
+female_f_boxplot_foc
+
+# Relaxed nursing
+female_rn_boxplot_foc <- ggplot(females_split_foc, aes(x = Young_Status, y = Prop_RelaxedNursing, fill = Tag_Status)) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
+  facet_wrap(~ Site) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    x = NULL,
+    y = "Proportion of females",
+    fill = "Tag status",
+    title = "Females: RELAXED NURSING"
+  ) +
+  theme_minimal()
+female_rn_boxplot_foc
+
+# Resting
+female_r_boxplot_foc <- ggplot(females_split_foc, aes(x = Young_Status, y = Prop_Resting, fill = Tag_Status)) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
+  facet_wrap(~ Site) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    x = NULL,
+    y = "Proportion of females",
+    fill = "Tag status",
+    title = "Females: RESTING"
+  ) +
+  theme_minimal()
+female_r_boxplot_foc
+
+# Grooming self
+female_gs_boxplot_foc <- ggplot(females_split_foc, aes(x = Young_Status, y = Prop_GroomingSelf, fill = Tag_Status)) +
+  geom_boxplot(position = position_dodge(width = 0.8), outlier.shape = NA) +
+  geom_point(position=position_jitterdodge(), shape=21)+
+  facet_wrap(~ Site) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(
+    x = NULL,
+    y = "Proportion of females",
+    fill = "Tag status",
+    title = "Females: GROOMING SELF"
+  ) +
+  theme_minimal()
+female_gs_boxplot_foc
+```
+
+## Stats
+
+```{r}
+# Vigilant eating
+summary(glmmTMB(Time_VigilantEating ~ Sex + (1|Site) + (1|Obs), 
+        offset = log(Time_insight),
+        family=nbinom2 (link="log"),
+        ziformula = ~1, data=focal))
+
+
+summary(glmmTMB(Time_VigilantEating ~ Treatment * Young
+        + (1|Site) + (1|Obs),
+        offset = log(Time_insight),
+        family = nbinom2(link = "log"),
+        ziformula = ~1, data = focal))
+
+# Vigilant nursing (not enough data)
+#summary(glmmTMB(Time_VigilantNursing ~ Sex + (1|Site) + (1|Obs), offset = log(Time_insight), family=nbinom2 (link="log"), ziformula = ~1, data=focal))
+
+# Predator vigilance
+summary(glmmTMB(Time_PredatorVigilance ~ Sex + (1|Site) + (1|Obs), 
+                offset = log(Time_insight),
+                family=nbinom2 (link="log"),
+                ziformula = ~1, data=focal))
+
+# General vigilance (not enough data)
+# summary(glmmTMB(Time_GeneralVigilance ~ Sex + (1|Site) + (1|Obs),  offset = log(Time_insight),family=nbinom2 (link="log"), ziformula = ~1, data=focal))
+
+# All mating behaviours
+summary(glmmTMB(TT_mating ~ Sex + (1|Site) + (1|Obs), 
+                offset = log(Time_insight),
+                family=nbinom2 (link="log"),
+                ziformula = ~1, data=behav_split_foc_tt))
+
+# Social non-mating behaviours (not enough data)
+#summary(glmmTMB(TT_social_nonmating ~ Sex + (1|Site) + (1|Obs), offset = log(Time_insight), family=nbinom2 (link="log"),ziformula = ~1, data=behav_split_foc_tt))
+
+# Relaxed crouching (not enough data)
+# summary(glmmTMB(Time_RelaxedCrouching ~ Sex + (1|Site) + (1|Obs), offset = log(Time_insight), family=nbinom2 (link="log"), ziformula = ~1, data=focal))
+
+# Relaxed eating
+summary(glmmTMB(Time_RelaxedEating ~ Sex + (1|Site) + (1|Obs), 
+                offset = log(Time_insight),
+                family=nbinom2 (link="log"),
+                ziformula = ~1, data=focal))
+
+# Foraging (not enough data)
+# summary(glmmTMB(Time_Foraging ~ Sex + (1|Site) + (1|Obs), offset = log(Time_insight),family=nbinom2 (link="log"),ziformula = ~1, data=focal))
+
+# Relaxed nursing (not enough data)
+# summary(glmmTMB(Time_RelaxedNursing ~ Sex + (1|Site) + (1|Obs),  offset = log(Time_insight),  family=nbinom2 (link="log"), ziformula = ~1, data=focal))
+
+# Resting
+summary(glmmTMB(Time_Resting ~ Sex + (1|Site) + (1|Obs), 
+                offset = log(Time_insight),
+                family=nbinom2 (link="log"),
+                ziformula = ~1, data=focal))
+
+# Grooming self
+summary(glmmTMB(Time_GroomingSelf ~ Sex + (1|Site) + (1|Obs), 
+                offset = log(Time_insight),
+                family=nbinom2 (link="log"),
+                ziformula = ~1, data=focal))
+
+# Aggression (not enough data)
+#summary(glmmTMB(Time_Fighting ~ Sex + (1|Site) + (1|Obs),  offset = log(Time_insight), family=nbinom2 (link="log"), ziformula = ~1, data=focal))
+
+# All locomotion
+summary(glmmTMB(TT_locomotion ~ Sex + (1|Site) + (1|Obs), 
+                offset = log(Time_insight),
+                family=nbinom2 (link="log"),
+                ziformula = ~1, data=behav_split_foc_tt))
+```
