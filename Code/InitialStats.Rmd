@@ -4,6 +4,8 @@ output: html_document
 date: "2026-07-05"
 ---
 
+> ggsave("name.png", width = 10, height = 8, dpi = 300)
+
 # Setup
 
 ```{r}
@@ -135,7 +137,246 @@ mobs_female <- ggplot(female_df, aes(x = Young_status, y = Mob_total, fill = Tag
 mobs_female
 ```
 
-## Stats
+## Mob comp
+
+```{r}
+df_raw <- read_excel("C:/Users/z5113831/OneDrive - UNSW/Desktop/R Projects/roo_gonaconbehav/Data/ScanSampling_May26.xlsx", sheet=1)
+
+df <- df_raw %>%
+  clean_names() 
+
+df <- df %>%
+  mutate(mob_id = paste(site, date, session, obs, time, mob, sep = "_"))
+
+class_cols <- c("male", "female_young", "female_no_young",
+                "tag_female_young", "tag_female_no_young",
+                "sub_adult", "young_at_foot",
+                "young_at_foot_tag_mother", "unknown")
+
+# Sanity check: do class columns sum to 'total'?
+df %>%
+  mutate(check_total = rowSums(across(all_of(class_cols)))) %>%
+  filter(check_total != total) %>%
+  nrow() -> n_mismatch
+if (n_mismatch > 0) warning(n_mismatch, " rows where class counts don't sum to 'total' — check data entry.")
+
+## ---- 2. Define tagged-female status per mob ---------------------------
+df <- df %>%
+  mutate(
+    tag_status = case_when(
+      tag_female_young > 0 & tag_female_no_young > 0 ~ "both",
+      tag_female_young > 0                            ~ "tag_young",
+      tag_female_no_young > 0                          ~ "tag_noyoung",
+      TRUE                                             ~ "absent"
+    ),
+    tag_status = factor(tag_status,
+                        levels = c("absent", "tag_young", "tag_noyoung", "both"))
+  )
+
+# How many mobs contain tagged females?
+df %>% count(tag_status) %>% print()
+
+
+# Compute proportions for all tag classes (per mob) 
+df_prop <- df %>%
+  mutate(across(all_of(class_cols), ~ .x / total, .names = "p_{.col}"))
+
+# Captures all female classes, not just tagged 
+df <- df %>%
+  mutate(
+    n_female_types = (female_young > 0) + (female_no_young > 0) +
+      (tag_female_young > 0) + (tag_female_no_young > 0),
+    female_status = case_when(
+      n_female_types > 1              ~ "mixed",
+      tag_female_young > 0             ~ "tag_young",
+      tag_female_no_young > 0          ~ "tag_noyoung",
+      female_young > 0                 ~ "female_young",
+      female_no_young > 0              ~ "female_noyoung",
+      TRUE                             ~ "absent"
+    ),
+    female_status = factor(female_status,
+                           levels = c("absent", "female_young", "female_noyoung",
+                                      "tag_young", "tag_noyoung", "mixed"))
+  )
+
+df %>% count(female_status) %>% print()
+
+# Binary indicators for each female type
+df <- df %>%
+  mutate(
+    has_female_young   = female_young > 0,
+    has_female_noyoung = female_no_young > 0,
+    has_tag_young      = tag_female_young > 0,
+    has_tag_noyoung    = tag_female_no_young > 0
+  )
+
+female_indicators <- c("has_female_young", "has_female_noyoung",
+                       "has_tag_young", "has_tag_noyoung")
+
+df %>%
+  summarise(across(all_of(female_indicators), ~ sum(.x))) %>%
+  print()
+
+
+# Mean mob comp by tag status
+comp_long <- df_prop  |> 
+  select(mob_id, tag_status, starts_with("p_")) |> 
+  pivot_longer(starts_with("p_"), names_to = "class", values_to = "prop")  |> 
+  mutate(class = str_remove(class, "^p_"))
+
+comp_summary <- comp_long %>%
+  group_by(tag_status, class) %>%
+  summarise(mean_prop = mean(prop, na.rm = TRUE), .groups = "drop")
+
+ggplot(comp_summary, aes(x = tag_status, y = mean_prop, fill = class)) +
+  geom_col(position = "stack") +
+  labs(title = "Mean mob composition by tagged-female status",
+       x = "Tagged-female status", y = "Mean proportion of mob", fill = "Class") +
+  theme_minimal(base_size = 13)
+
+# Mean mob comp of all classes 
+presence_summary <- map_dfr(class_cols, function(cond_class) {
+  present_ids <- df %>% filter(.data[[cond_class]] > 0) %>% pull(mob_id)
+  comp_long %>%
+    filter(mob_id %in% present_ids) %>%
+    group_by(class) %>%
+    summarise(mean_prop = mean(prop, na.rm = TRUE), n_mobs = n_distinct(mob_id), .groups = "drop") %>%
+    mutate(conditioning_class = cond_class)
+})
+
+panel_order <- presence_summary %>%
+  distinct(conditioning_class, n_mobs) %>%
+  arrange(desc(n_mobs)) %>%
+  pull(conditioning_class)
+
+presence_summary <- presence_summary %>%
+  mutate(conditioning_class = factor(conditioning_class, levels = panel_order))
+
+# Order the stacking of classes within each bar by their overall mean
+# proportion 
+fill_order <- comp_long %>%
+  group_by(class) %>%
+  summarise(mean_prop = mean(prop, na.rm = TRUE), .groups = "drop") %>%
+  arrange(desc(mean_prop)) %>%
+  pull(class)
+
+presence_summary <- presence_summary %>%
+  mutate(class = factor(class, levels = fill_order))
+
+ggplot(presence_summary, aes(x = conditioning_class, y = mean_prop, fill = class)) +
+  geom_col(position = "stack") +
+  scale_fill_viridis_d(option = "G") +
+  facet_wrap(~ conditioning_class, scales = "free_x", nrow = 3) +
+  labs(title = "Mean mob composition conditional on each class's presence",
+       subtitle = "Each panel: mobs where that class is present (count > 0)",
+       x = NULL, y = "Mean proportion of mob", fill = "Class") +
+  theme_minimal(base_size = 11) +
+  theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(),
+        strip.text = element_text(face = "bold"))
+
+
+# boxplots of each class, faceted by tag status - Excludes the tagged-female classes themselves (since those define the groups)
+other_classes <- setdiff(class_cols, c("tag_female_young", "tag_female_no_young"))
+
+comp_long %>%
+  filter(class %in% other_classes) %>%
+  ggplot(aes(x = tag_status, y = prop, fill = tag_status)) +
+  geom_boxplot(outlier.alpha = 0.4) +
+  facet_wrap(~ class, scales = "free_y") +
+  labs(title = "Proportion of each class by tagged-female status",
+       x = NULL, y = "Proportion of mob") +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "none",
+        axis.text.x = element_text(angle = 45, hjust = 1))
+
+
+## ---- 6. CLR transform (for compositional analyses) ---------------------
+# Zeros are a problem for log-ratios -> apply a small pseudocount first.
+# A common simple approach: add 0.5 to zero counts before computing proportions
+# (or use a proper zero-replacement method, e.g. compositions::zCompositions).
+counts_mat <- df %>% select(all_of(class_cols)) %>% as.matrix()
+counts_mat[counts_mat == 0] <- 0.5   # simple pseudocount; consider zCompositions::cmultRepl for a more rigorous approach
+
+clr_mat <- clr(counts_mat / rowSums(counts_mat))   # clr-transformed proportions
+clr_df  <- as.data.frame(unclass(clr_mat))
+colnames(clr_df) <- class_cols
+
+## ---- 7. Visualisation 3: correlation heatmap on CLR data ---------------
+cor_mat <- cor(clr_df, use = "pairwise.complete.obs")
+
+cor_long <- as.data.frame(cor_mat) %>%
+  rownames_to_column("class1") %>%
+  pivot_longer(-class1, names_to = "class2", values_to = "r")
+
+ggplot(cor_long, aes(x = class1, y = class2, fill = r)) +
+  geom_tile() +
+  scale_fill_gradient2(low = "steelblue", mid = "white", high = "firebrick",
+                       midpoint = 0, limits = c(-1, 1)) +
+  labs(title = "Class co-occurrence (CLR correlation)", x = NULL, y = NULL) +
+  theme_minimal(base_size = 12) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+# PCA ordination on CLR data: tag status
+pca <- prcomp(clr_df, scale. = FALSE)
+
+pca_scores_female <- as.data.frame(pca$x[, 1:2]) %>%
+  bind_cols(df %>% select(tag_status, site, treatment))
+
+ggplot(pca_scores_female, aes(x = PC1, y = PC2, color = tag_status)) +
+  geom_point(size = 2.5, alpha = 0.8) +
+  stat_ellipse(level = 0.68) +
+  labs(title = "PCA of mob composition (CLR-transformed)",
+       subtitle = "Coloured by female type present (tagged and untagged)",
+       x = paste0("PC1 (", var_explained[1], "%)"),
+       y = paste0("PC2 (", var_explained[2], "%)"),
+       color = "Tag status") +
+  theme_minimal(base_size = 13)
+
+
+# PCA ordination by each binary female-type indicator
+pca_scores_indicators <- as.data.frame(pca$x[, 1:2]) %>%
+  bind_cols(df %>% select(all_of(female_indicators))) %>%
+  pivot_longer(all_of(female_indicators), names_to = "indicator", values_to = "present") %>%
+  mutate(indicator = str_remove(indicator, "^has_"))
+
+ggplot(pca_scores_indicators, aes(x = PC1, y = PC2, color = present)) +
+  geom_point(size = 2, alpha = 0.7) +
+  stat_ellipse(level = 0.68) +
+  facet_wrap(~ indicator) +
+  scale_color_manual(values = c("TRUE" = "firebrick", "FALSE" = "grey70")) +
+  labs(title = "PCA of mob composition (CLR-transformed)",
+       subtitle = "Each panel: is this female type present in the mob?",
+       x = paste0("PC1 (", var_explained[1], "%)"),
+       y = paste0("PC2 (", var_explained[2], "%)"),
+       color = "Present") +
+  theme_minimal(base_size = 12)
+
+
+## ---- 9. PERMANOVA: does composition differ by tag status? ---------------
+# Aitchison distance = Euclidean distance on CLR-transformed data
+aitchison_dist <- vegdist(clr_df, method = "euclidean")
+
+permanova_result <- adonis2(
+  aitchison_dist ~ tag_status  + treatment,
+  data = df,
+  permutations = 999
+)
+print(permanova_result)
+
+
+permanova_indicators <- adonis2(
+  aitchison_dist ~ has_female_young + has_female_noyoung +
+    has_tag_young + has_tag_noyoung +
+    site + treatment,
+  data = df,
+  permutations = 999
+)
+print(permanova_indicators)
+
+
+```
+
+### Stats
 
 ```{r}
 # Population size
