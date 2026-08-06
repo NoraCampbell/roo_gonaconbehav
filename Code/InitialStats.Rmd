@@ -18,6 +18,12 @@ library(jtools)
 library(lme4)
 library(glmmTMB)
 library(performance)
+library(janitor)
+library(stringr)
+library(purrr)
+library(compositions)
+library(tibble)
+library(vegan)
 
 
 df <- read_excel("C:/Users/z5113831/OneDrive - UNSW/Desktop/R Projects/roo_gonaconbehav/Data/ScanSampling_May26.xlsx", sheet=1)
