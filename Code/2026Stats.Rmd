@@ -1,0 +1,179 @@
+---
+title: "2026 Stats"
+output: html_notebook
+---
+
+```{r}
+library(readxl)
+library(dplyr)
+library(tidyr)
+library(writexl)
+library(ggplot2)
+library(jtools)
+library(lme4)
+library(glmmTMB)
+library(performance)
+library(hms)
+
+mob_df <- read_excel("C:/Users/z5113831/OneDrive - UNSW/Desktop/R Projects/roo_gonaconbehav/Data/ScanSampling_All2026.xlsx", sheet=1)
+behav_df <- read_excel("C:/Users/z5113831/OneDrive - UNSW/Desktop/R Projects/roo_gonaconbehav/Data/ScanSampling_All2026.xlsx", sheet=3)
+
+mobs <- read_excel("C:/Users/z5113831/OneDrive - UNSW/Desktop/R Projects/roo_gonaconbehav/Data/ScanSampling_All2026.xlsx", sheet=2)
+behav <- read_excel("C:/Users/z5113831/OneDrive - UNSW/Desktop/R Projects/roo_gonaconbehav/Data/ScanSampling_All2026.xlsx", sheet=4)
+```
+# MOBS
+## Fieldwork notes to R spreadsheet
+```{r}
+sex_cols <- c(
+  "Male"                          = "male",
+  "Female (young)"                = "female_young",
+  "Female (no young)"             = "female_noyoung",
+  "Tag female (young)"            = "tag_female_young",
+  "Tag female (no young)"         = "tag_female_noyoung",
+  "Sub-adult"                     = "subadult",
+  "Young-at-foot"                 = "yaf",
+  "Young-at-foot (tag mother)"    = "tag_yaf",
+  "Unknown"                       = "unknown"
+)
+
+
+
+mob_df <- mob_df %>%
+  group_by(Month, Site, Control_Treatment, Date, AM_PM) %>%
+  mutate(TimeIndex = match(Time, unique(Time))) %>%
+  ungroup() %>%
+  mutate(Mob = paste0(TimeIndex, Mob)) %>%
+  select(-TimeIndex)
+
+mob_df_b <- mob_df %>%
+  pivot_longer(
+    cols      = names(sex_cols),
+    names_to  = "Sex",
+    values_to = "Number"
+  ) %>%
+  mutate(
+    Sex        = recode(Sex, !!!sex_cols),
+    Proportion = Number / Mob_total
+  ) %>%
+  select(
+    Month, Site, Control_Treatment, Date, AM_PM, Observer, Time,
+    Mob, Sex, Number, Mob_total, Proportion, Pop_total
+  )
+
+View(mob_df_b)
+
+#write_xlsx(mob_df_b, "Mob_comp_all.xlsx")
+```
+
+# SCAN SAMPLING
+## Fieldwork notes to R spreadsheet
+```{r}
+df_a <- behav_df %>%
+  mutate(Time = hms::as_hms(round(as.numeric(Time) * 86400)))
+df_a <- df_a
+
+sex_map <- c(
+  "Male"                           = "male",
+  "Female (young)"                 = "female_young",
+  "Female (no young)"              = "female_noyoung",
+  "Tag female (young)"             = "tag_female_young",
+  "Tag female (no young)"          = "tag_female_noyoung",
+  "Sub-adult"                      = "subadult",
+  "Young-at-foot"                  = "yaf",
+  "Young-at-foot (tag mother)"     = "tag_yaf",
+  "Unknown"                        = "unknown"
+)
+sex_levels <- unname(sex_map)
+sex_cols   <- names(sex_map)
+
+behaviour_map <- c(
+  "General vigilance"    = "Total_generalvigilance",
+  "Vigilant eating"      = "Total_vigilanteating",
+  "Courting"             = "Total_courting",
+  "Relaxed eating"       = "Total_relaxedeating",
+  "Resting"              = "Total_resting",
+  "Grooming self"        = "Total_groomingself",
+  "Scent marking"        = "Total_scentmarking",
+  "Walking"              = "Total_walking",
+  "Hopping"              = "Total_hopping",
+  "Female fleeing"       = "Total_femalefleeing",
+  "Grooming others"      = "Total_groomingothers",
+  "Following female"     = "Total_followingfemale",
+  "Play fighting"        = "Total_playfighting",
+  "Zoomies"              = "Total_zoomies",
+  "Nursing"              = "Total_nursing",
+  "Hitting male"         = "Total_hittingmale",
+  "Relaxed crouching"    = "Total_relaxedcrouching",
+  "Fighting"             = "Total_fighting",
+  "Predator vigilance"   = "Total_predatorvigilance",
+  "Foraging"             = "Total_foraging",
+  "grooming self"        = "Total_groomingself",
+  "Vigilant nursing"     = "Total_vigilantnursing",
+  "Relaxed nursing"      = "Total_relaxednursing"
+)
+
+behaviour_cols_order <- unname(behaviour_map)
+
+unmapped <- setdiff(trimws(unique(df_a$Behaviour)), names(behaviour_map))
+if (length(unmapped) > 0) {
+  stop(
+    "Unmapped Behaviour values found in Spreadsheet A: ",
+    paste(unmapped, collapse = ", "),
+    "\nAdd these to `behaviour_map` before proceeding."
+  )}
+
+
+grouping_vars <- c("Month", "Site", "Control/Treatment", "Date", "Session", "Observer", "Time")
+
+df_long <- df_a %>%
+  select(all_of(c(grouping_vars, "Behaviour", "Total", sex_cols))) %>%
+  pivot_longer(cols = all_of(sex_cols), names_to = "SexRaw", values_to = "Count") %>%
+  mutate(
+    Sex    = recode(SexRaw, !!!sex_map),
+    BehCol = paste0("Total_", tolower(gsub("[^A-Za-z]", "", Behaviour)))
+  )
+
+pop_totals <- df_a %>%
+  group_by(across(all_of(grouping_vars))) %>%
+  summarise(Total_Pop = sum(Total, na.rm = TRUE), .groups = "drop")
+
+sex_totals <- df_long %>%
+  group_by(across(all_of(grouping_vars)), Sex) %>%
+  summarise(Total_sex = sum(Count, na.rm = TRUE), .groups = "drop")
+
+behaviour_wide <- df_long %>%
+  group_by(across(all_of(grouping_vars)), Sex, BehCol) %>%
+  summarise(Count = sum(Count, na.rm = TRUE), .groups = "drop") %>%
+  pivot_wider(names_from = BehCol, values_from = Count, values_fill = 0)
+
+all_scans <- df_a %>% distinct(across(all_of(grouping_vars)))
+
+df_b <- all_scans %>%
+  crossing(Sex = sex_levels) %>%
+  left_join(pop_totals,     by = grouping_vars) %>%
+  left_join(sex_totals,     by = c(grouping_vars, "Sex")) %>%
+  left_join(behaviour_wide, by = c(grouping_vars, "Sex")) %>%
+  mutate(
+    Total_sex = replace_na(Total_sex, 0),
+    across(all_of(behaviour_cols_order), ~replace_na(., 0))
+  ) %>%
+  rename(
+    Control_Treatment = `Control/Treatment`,
+    AM_PM = Session
+  )
+
+df_b$Sex <- factor(df_b$Sex, levels = sex_levels)
+df_b <- df_b %>% arrange(Date, Time, Sex)
+
+final_cols <- c("Month", "Site", "Control_Treatment", "Date", "AM_PM", "Observer", "Time",
+                 "Total_Pop", "Sex", "Total_sex", behaviour_cols_order)
+
+ 
+df_b_final <- df_b[, final_cols]
+df_b_final$Sex <- as.character(df_b_final$Sex)
+
+View(df_b_final)
+
+#write_xlsx(df_b_final, "Behav_all.xlsx")
+```
+
